@@ -20,8 +20,6 @@ jobs:
         config:
           - {os: macos-15-intel,  r: 'release'}
           - {os: macos-latest,    r: 'release'}
-          - {os: windows-latest,  r: '4.1'}
-          - {os: windows-latest,  r: '4.2'}
           - {os: windows-latest,  r: '4.3'}
           - {os: windows-latest,  r: '4.4'}
           - {os: windows-latest,  r: 'release'}
