@@ -66,7 +66,8 @@ be \code{TRUE} or \code{FALSE} or an integer with a valid \link{av_log_level}.}
 
 \item{channels}{number of output channels. Default \code{NULL} will match input.}
 
-\item{sample_rate}{output sampling rate. Default \code{NULL} will match input.}
+\item{sample_rate}{output sampling rate. Default \code{NULL} infers the rate
+from the input and output codec.}
 
 \item{bit_rate}{output bitrate (quality). A common value is 192000. Default
 \code{NULL} will match input, except for lossless input (such as wav or flac):
@@ -105,6 +106,9 @@ unsigned or signed respectively, or \code{".uw"} or \code{".sw"} for 16-bit, see
 in \code{\link[=av_muxers]{av_muxers()}}. Alternatively can also convert to other raw audio PCM by setting
 for example \code{format = "u16le"} (i.e. unsigned 16-bit little-endian) or another option
 from the \code{name} column in \code{\link[=av_muxers]{av_muxers()}}.
+
+When \code{av} infers an audio sample rate from the input, it uses the closest
+rate supported by the output codec.
 
 It is safe to interrupt the encoding process by pressing CTRL+C, or via \link{setTimeLimit}.
 When the encoding is interrupted, the output stream is properly finalized and all open
