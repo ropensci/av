@@ -26,6 +26,9 @@
 #' for example `format = "u16le"` (i.e. unsigned 16-bit little-endian) or another option
 #' from the `name` column in [av_muxers()].
 #'
+#' When `av` infers an audio sample rate from the input, it uses the closest
+#' rate supported by the output codec.
+#'
 #' It is safe to interrupt the encoding process by pressing CTRL+C, or via [setTimeLimit].
 #' When the encoding is interrupted, the output stream is properly finalized and all open
 #' files and resources are properly closed.
@@ -90,7 +93,8 @@ av_video_convert <- function(video, output = "output.mp4", verbose = TRUE,
 #' @export
 #' @useDynLib av R_convert_audio
 #' @param channels number of output channels. Default `NULL` will match input.
-#' @param sample_rate output sampling rate. Default `NULL` will match input.
+#' @param sample_rate output sampling rate. Default `NULL` infers the rate
+#' from the input and output codec.
 #' @param bit_rate output bitrate (quality). A common value is 192000. Default
 #' `NULL` will match input, except for lossless input (such as wav or flac):
 #' its bitrate is far above what a lossy encoder accepts, so the encoder's own

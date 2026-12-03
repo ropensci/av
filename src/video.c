@@ -12,6 +12,7 @@
 
 enum AVPixelFormat get_default_pix_fmt(const AVCodec *codec);
 enum AVSampleFormat get_default_sample_fmt(const AVCodec *codec);
+int get_closest_sample_rate(const AVCodec *codec, int sample_rate);
 
 int total_open_handles = 0;
 
@@ -371,7 +372,8 @@ static void add_audio_output(output_container *container){
   audio_encoder->channels = container->channels ? container->channels : audio_decoder->channels;
   audio_encoder->channel_layout = av_get_default_channel_layout(audio_encoder->channels);
 #endif
-  audio_encoder->sample_rate = container->sample_rate ? container->sample_rate : audio_decoder->sample_rate;
+  audio_encoder->sample_rate = container->sample_rate ? container->sample_rate :
+    get_closest_sample_rate(output_codec, audio_decoder->sample_rate);
   /* A lossless input reports a bit rate far above anything a lossy encoder will
      accept, so inheriting it makes avcodec_open2() fail. Leave it unset in that
      case and let the encoder choose its own default. */
@@ -386,7 +388,7 @@ static void add_audio_output(output_container *container){
 
   /* Add the audio_stream to the muxer */
   AVStream *audio_stream = avformat_new_stream(container->muxer, output_codec);
-  audio_stream->time_base.den = audio_decoder->sample_rate;
+  audio_stream->time_base.den = audio_encoder->sample_rate;
   audio_stream->time_base.num = 1;
   bail_if(avcodec_open2(audio_encoder, output_codec, NULL), "avcodec_open2 (audio)");
   bail_if(avcodec_parameters_from_context(audio_stream->codecpar, audio_encoder), "avcodec_parameters_from_context (audio)");
@@ -480,8 +482,8 @@ static void sync_audio_stream(output_container * output, int64_t pts){
       break;
     } else {
       pkt->stream_index = audio_stream->index;
-      output->end_pts = pkt->pts + pkt->duration; //cf: av_stream_get_end_pts
       av_packet_rescale_ts(pkt, output->audio_encoder->time_base, audio_stream->time_base);
+      output->end_pts = pkt->pts + pkt->duration; //cf: av_stream_get_end_pts
       bail_if(av_interleaved_write_frame(output->muxer, pkt), "av_interleaved_write_frame");
       int64_t elapsed_pts = av_rescale_q(output->end_pts, audio_stream->time_base, AV_TIME_BASE_Q);
       if(force_everything){

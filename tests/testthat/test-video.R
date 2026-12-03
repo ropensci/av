@@ -121,6 +121,24 @@ test_that("audio sampling works", {
   }
 })
 
+test_that("WebM resamples 44.1 kHz audio for Opus", {
+  muxers <- av_muxers()
+  webm <- muxers[muxers$name == "webm", ]
+  skip_if(!any(webm$audio == "libopus" & !is.na(webm$video), na.rm = TRUE),
+          "WebM encoding with libopus is unavailable")
+
+  expect_equal(av_media_info(wonderland)$audio$sample_rate, 44100)
+  output <- tempfile(fileext = ".webm")
+  decoded_audio <- tempfile(fileext = ".wav")
+  tryCatch({
+    av_encode_video(png_files[1:20], output, framerate = 10,
+                    audio = wonderland, verbose = FALSE)
+    expect_equal(av_media_info(output)$audio$sample_rate, 48000)
+    av_audio_convert(output, decoded_audio, verbose = FALSE)
+    expect_lt(abs(av_media_info(decoded_audio)$duration - 2), 0.15)
+  }, finally = unlink(c(output, decoded_audio)))
+})
+
 test_that("fractional framerates work", {
   framerate <- 1/5
   av::av_encode_video(png_files, 'test.mp4', framerate = framerate, verbose = FALSE)

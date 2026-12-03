@@ -1,3 +1,4 @@
+#include <stdlib.h>
 #include <Rinternals.h>
 #include <libavcodec/avcodec.h>
 #include <libavformat/avformat.h>
@@ -24,6 +25,24 @@ enum AVSampleFormat get_default_sample_fmt(const AVCodec *codec){
   const enum AVSampleFormat *p = codec->sample_fmts;
 #endif
   return p ? p[0] :AV_SAMPLE_FMT_NONE;
+}
+
+int get_closest_sample_rate(const AVCodec *codec, int sample_rate){
+#ifdef NEW_DEFAULT_CODEC_API
+  const int *rates = NULL;
+  avcodec_get_supported_config(NULL, codec, AV_CODEC_CONFIG_SAMPLE_RATE, 0, (const void **) &rates, NULL);
+#else
+  const int *rates = codec->supported_samplerates;
+#endif
+  if(!rates || !*rates)
+    return sample_rate;
+
+  int closest = *rates;
+  for(const int *rate = rates + 1; *rate; rate++){
+    if(abs(*rate - sample_rate) < abs(closest - sample_rate))
+      closest = *rate;
+  }
+  return closest;
 }
 
 static SEXP safe_string(const char *x){
