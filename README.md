@@ -6,13 +6,15 @@
 
 ## Installation
 
-You can install `av` from CRAN
+Install the `av` R package from CRAN.
 
 ```r
 install.packages("av")
 ```
 
-On Debian/Ubuntu you first need to install [libavfilter-dev](https://packages.debian.org/bullseye/libavfilter-dev)
+`av` uses the FFmpeg system libraries. For a source installation on Linux, install the FFmpeg development libraries for your distribution before running the R command above. The `ffmpeg` command-line program is optional.
+
+On Debian or Ubuntu, install [libavfilter-dev](https://packages.debian.org/bullseye/libavfilter-dev).
 
 ```
 sudo apt-get install libavfilter-dev
