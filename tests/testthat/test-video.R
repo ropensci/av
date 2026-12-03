@@ -77,6 +77,34 @@ test_that("av_video_convert applies a filter to an odd-sized GIF", {
   }, finally = unlink(c(input, output)))
 })
 
+test_that("libx264 reports odd dimensions and accepts padded frames", {
+  encoders <- av_encoders()
+  skip_if_not(any(encoders$name == "libx264" &
+                  encoders$format %in% "yuv420p"))
+
+  frame <- tempfile(fileext = ".png")
+  output <- tempfile(fileext = ".mp4")
+  tryCatch({
+    grDevices::png(frame, width = 63, height = 47)
+    tryCatch({
+      graphics::par(mar = rep(0, 4))
+      graphics::plot.new()
+      graphics::rect(0, 0, 1, 1, col = "red", border = NA)
+    }, finally = grDevices::dev.off())
+    input <- rep(frame, 2)
+
+    expect_error(
+      av_encode_video(input, output, codec = "libx264", verbose = FALSE),
+      "libx264 requires even dimensions for yuv420p",
+      fixed = TRUE
+    )
+    av_encode_video(input, output, codec = "libx264", verbose = FALSE,
+                    vfilter = "pad=ceil(iw/2)*2:ceil(ih/2)*2")
+    info <- av_media_info(output)
+    expect_equal(c(info$video$width, info$video$height), c(64, 48))
+  }, finally = unlink(c(frame, output)))
+})
+
 test_that("audio sampling works", {
   for(ext in c("mkv", "mp4", "mov", "flv")){
     filename <- paste0("test.", ext)

@@ -101,6 +101,10 @@ Use \code{vfilter = "scale=iw*2:ih*2"} with \code{av_video_convert()} to double
 the frame dimensions. This can help when converting a GIF with odd frame
 dimensions to a codec that requires even dimensions.
 
+When libx264 encodes yuv420p video, both frame dimensions must be even.
+Use \code{vfilter = "pad=ceil(iw/2)*2:ceil(ih/2)*2"} with \code{av_encode_video()} to
+pad odd dimensions to the next even number while preserving the image size.
+
 To convert from/to raw PCM audio, use file extensions \code{".ub"} or \code{".sb"} for 8bit
 unsigned or signed respectively, or \code{".uw"} or \code{".sw"} for 16-bit, see \code{extensions}
 in \code{\link[=av_muxers]{av_muxers()}}. Alternatively can also convert to other raw audio PCM by setting

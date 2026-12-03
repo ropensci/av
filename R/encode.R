@@ -20,6 +20,10 @@
 #' the frame dimensions. This can help when converting a GIF with odd frame
 #' dimensions to a codec that requires even dimensions.
 #'
+#' When libx264 encodes yuv420p video, both frame dimensions must be even.
+#' Use `vfilter = "pad=ceil(iw/2)*2:ceil(ih/2)*2"` with `av_encode_video()` to
+#' pad odd dimensions to the next even number while preserving the image size.
+#'
 #' To convert from/to raw PCM audio, use file extensions `".ub"` or `".sb"` for 8bit
 #' unsigned or signed respectively, or `".uw"` or `".sw"` for 16-bit, see `extensions`
 #' in [av_muxers()]. Alternatively can also convert to other raw audio PCM by setting
