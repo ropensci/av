@@ -1,3 +1,4 @@
+#include <string.h>
 #include <libavformat/avformat.h>
 #include <libavfilter/buffersink.h>
 #include <libavfilter/buffersrc.h>
@@ -112,8 +113,10 @@ static void close_output_file(void *ptr, Rboolean jump){
   if(output->video_input != NULL){
     close_input(&output->video_input);
   }
-  if(output->video_encoder != NULL){
+  if(output->video_filter != NULL){
     close_filter_container(output->video_filter);
+  }
+  if(output->video_encoder != NULL){
     avcodec_free_context(&(output->video_encoder));
   }
   if(output->audio_encoder != NULL){
@@ -326,6 +329,14 @@ static filter_container *open_video_filter(AVFrame * input, enum AVPixelFormat f
 }
 
 static void add_video_output(output_container *output, int width, int height){
+  enum AVPixelFormat pix_fmt = get_default_pix_fmt(output->codec);
+  if(pix_fmt == AV_PIX_FMT_YUV420P && (width % 2 || height % 2) &&
+     strcmp(output->codec->name, "libx264") == 0){
+    Rf_errorcall(R_NilValue,
+      "libx264 requires even dimensions for yuv420p (got %dx%d). "
+      "Use vfilter = \"pad=ceil(iw/2)*2:ceil(ih/2)*2\".", width, height);
+  }
+
   AVCodecContext *video_encoder = avcodec_alloc_context3(output->codec);
   bail_if_null(video_encoder, "avcodec_alloc_context3");
   video_encoder->height = height;
@@ -338,7 +349,7 @@ static void add_video_output(output_container *output, int width, int height){
   //video_encoder->gop_size = 25; //one keyframe every 25 frames
 
   /* Try to use codec preferred pixel format, otherwise default to YUV420 */
-  video_encoder->pix_fmt = get_default_pix_fmt(output->codec);
+  video_encoder->pix_fmt = pix_fmt;
   if (output->muxer->oformat->flags & AVFMT_GLOBALHEADER)
     video_encoder->flags |= AV_CODEC_FLAG_GLOBAL_HEADER;
 
