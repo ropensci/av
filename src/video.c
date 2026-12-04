@@ -5,6 +5,7 @@
 #include <libavcodec/avcodec.h>
 #include <libavutil/channel_layout.h>
 #include <libavutil/opt.h>
+#include <libavutil/pixdesc.h>
 
 #define PTS_EVERYTHING 1e18
 #define VIDEO_TIME_BASE 1000
@@ -12,6 +13,7 @@
 #include "avcompat.h"
 
 enum AVPixelFormat get_default_pix_fmt(const AVCodec *codec);
+int codec_supports_pixel_format(const AVCodec *codec, enum AVPixelFormat format);
 enum AVSampleFormat get_default_sample_fmt(const AVCodec *codec);
 int get_closest_sample_rate(const AVCodec *codec, int sample_rate);
 
@@ -32,6 +34,7 @@ typedef struct {
 
 typedef struct {
   const AVCodec *codec;
+  enum AVPixelFormat pixel_format;
   AVFormatContext *muxer;
   input_container *audio_input;
   input_container *video_input;
@@ -330,7 +333,7 @@ static filter_container *open_video_filter(AVFrame * input, enum AVPixelFormat f
 }
 
 static void add_video_output(output_container *output, int width, int height){
-  enum AVPixelFormat pix_fmt = get_default_pix_fmt(output->codec);
+  enum AVPixelFormat pix_fmt = output->pixel_format;
   if(pix_fmt == AV_PIX_FMT_YUV420P && (width % 2 || height % 2) &&
      strcmp(output->codec->name, "libx264") == 0){
     Rf_errorcall(R_NilValue,
@@ -349,7 +352,6 @@ static void add_video_output(output_container *output, int width, int height){
   /* 2020: disabled because is increase the filesize a lot */
   //video_encoder->gop_size = 25; //one keyframe every 25 frames
 
-  /* Try to use codec preferred pixel format, otherwise default to YUV420 */
   video_encoder->pix_fmt = pix_fmt;
   if (output->muxer->oformat->flags & AVFMT_GLOBALHEADER)
     video_encoder->flags |= AV_CODEC_FLAG_GLOBAL_HEADER;
@@ -570,7 +572,6 @@ static int encode_output_frames(output_container *output){
 static int feed_to_filter(AVFrame * image, output_container *output){
   if(output->early_end)
     return 1;
-  enum AVPixelFormat pix_fmt = get_default_pix_fmt(output->codec);
   static AVFrame *previous = NULL;
   if(previous == NULL)
     previous = av_frame_alloc();
@@ -578,7 +579,7 @@ static int feed_to_filter(AVFrame * image, output_container *output){
     if(image == NULL){
       Rf_error("Failed to read any input images");
     } else {
-      output->video_filter = open_video_filter(image, pix_fmt, output->filter_string);
+      output->video_filter = open_video_filter(image, output->pixel_format, output->filter_string);
     }
   }
   if(image != NULL){
@@ -672,11 +673,21 @@ static const AVCodec *get_default_codec(const char *filename){
 }
 
 SEXP R_encode_video(SEXP in_files, SEXP out_file, SEXP framerate, SEXP vfilter,
-                    SEXP enc, SEXP audio){
+                    SEXP enc, SEXP audio, SEXP pixel_format){
   const AVCodec *codec = Rf_length(enc) ?
     avcodec_find_encoder_by_name(CHAR(STRING_ELT(enc, 0))) :
     get_default_codec(CHAR(STRING_ELT(out_file, 0)));
   bail_if_null(codec, "avcodec_find_encoder_by_name");
+
+  enum AVPixelFormat pix_fmt = get_default_pix_fmt(codec);
+  if(Rf_length(pixel_format)){
+    const char *name = CHAR(STRING_ELT(pixel_format, 0));
+    pix_fmt = av_get_pix_fmt(name);
+    if(pix_fmt == AV_PIX_FMT_NONE)
+      Rf_errorcall(R_NilValue, "Unknown pixel format '%s'", name);
+    if(!codec_supports_pixel_format(codec, pix_fmt))
+      Rf_errorcall(R_NilValue, "Codec '%s' does not support pixel format '%s'", codec->name, name);
+  }
 
   /* Start the output video */
   output_container *output = av_mallocz(sizeof(output_container));
@@ -685,6 +696,7 @@ SEXP R_encode_video(SEXP in_files, SEXP out_file, SEXP framerate, SEXP vfilter,
   output->duration = VIDEO_TIME_BASE / Rf_asReal(framerate);
   output->filter_string = CHAR(STRING_ELT(vfilter, 0));
   output->codec = codec;
+  output->pixel_format = pix_fmt;
   output->in_files = in_files;
   R_UnwindProtect(encode_input_files, output, close_output_file, output, NULL);
   return out_file;

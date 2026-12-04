@@ -105,6 +105,41 @@ test_that("libx264 reports odd dimensions and accepts padded frames", {
   }, finally = unlink(c(frame, output)))
 })
 
+test_that("ProRes encoding can select a pixel format with alpha", {
+  skip_if_not("prores_ks" %in% av_encoders()$name)
+
+  frame <- tempfile(fileext = ".png")
+  output <- tempfile(fileext = ".mov")
+  tryCatch({
+    grDevices::png(frame, width = 32, height = 32, bg = "transparent")
+    tryCatch({
+      graphics::par(mar = rep(0, 4))
+      graphics::plot.new()
+      graphics::rect(0, 0, 1, 1, col = grDevices::rgb(1, 0, 0, 0.5),
+                     border = NA)
+    }, finally = grDevices::dev.off())
+    input <- rep(frame, 2)
+
+    expect_error(
+      av_encode_video(input, output, codec = "prores_ks", verbose = FALSE,
+                      pixel_format = "unknown_format"),
+      "Unknown pixel format"
+    )
+    expect_error(
+      av_encode_video(input, output, codec = "prores_ks", verbose = FALSE,
+                      pixel_format = "gray"),
+      "Codec 'prores_ks' does not support pixel format 'gray'"
+    )
+    expect_false(file.exists(output))
+
+    av_encode_video(input, output, codec = "prores_ks", verbose = FALSE)
+    expect_identical(av_media_info(output)$video$format, "yuv422p10le")
+    av_encode_video(input, output, codec = "prores_ks", verbose = FALSE,
+                    pixel_format = "yuva444p10le")
+    expect_match(av_media_info(output)$video$format, "^yuva444p")
+  }, finally = unlink(c(frame, output)))
+})
+
 test_that("audio sampling works", {
   for(ext in c("mkv", "mp4", "mov", "flv")){
     filename <- paste0("test.", ext)

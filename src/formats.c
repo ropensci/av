@@ -7,14 +7,30 @@
 #include <libavutil/pixdesc.h>
 #include "avcompat.h"
 
-enum AVPixelFormat get_default_pix_fmt(const AVCodec *codec){
+static const enum AVPixelFormat *get_pixel_formats(const AVCodec *codec){
 #ifdef NEW_DEFAULT_CODEC_API
   const enum AVPixelFormat *p = NULL;
   avcodec_get_supported_config(NULL, codec, AV_CODEC_CONFIG_PIX_FORMAT, 0, (const void **) &p, NULL);
 #else
   const enum AVPixelFormat *p = codec->pix_fmts;
 #endif
+  return p;
+}
+
+enum AVPixelFormat get_default_pix_fmt(const AVCodec *codec){
+  const enum AVPixelFormat *p = get_pixel_formats(codec);
   return p ? p[0] : AV_PIX_FMT_NONE;
+}
+
+int codec_supports_pixel_format(const AVCodec *codec, enum AVPixelFormat format){
+  const enum AVPixelFormat *p = get_pixel_formats(codec);
+  if(!p)
+    return 1;
+  for(; *p != AV_PIX_FMT_NONE; p++){
+    if(*p == format)
+      return 1;
+  }
+  return 0;
 }
 
 enum AVSampleFormat get_default_sample_fmt(const AVCodec *codec){
