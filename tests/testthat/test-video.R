@@ -12,7 +12,7 @@ width <- 640 * q
 height <- 480 * q
 png_path <- file.path(tempdir(), "frame%03d.png")
 png_files <- sprintf(png_path, 1:n)
-wonderland <- system.file('samples/Synapsis-Wonderland.mp3', package='av', mustWork = TRUE)
+demo_audio <- system.file('samples/demo-audio.mp3', package='av', mustWork = TRUE)
 
 # If libx264 is available, it is usually the default.
 # Note that it is not available for libavfilter-free-devel in Fedora
@@ -110,10 +110,10 @@ test_that("audio sampling works", {
     filename <- paste0("test.", ext)
     if(ext == 'mkv' && grepl("(Fedora|Rocky|Red Hat)", osVersion)){
       # libavfilter-free-devel only supports certain audio bitrates
-      wonderland <- av_audio_convert(wonderland, tempfile(fileext = '.mka'), sample_rate = 48000, verbose = FALSE)
+      demo_audio <- av_audio_convert(demo_audio, tempfile(fileext = '.mka'), sample_rate = 48000, verbose = FALSE)
     }
-    input_rate <- av_media_info(wonderland)$audio$sample_rate
-    av::av_encode_video(png_files, filename, framerate = framerate, verbose = FALSE, audio = wonderland)
+    input_rate <- av_media_info(demo_audio)$audio$sample_rate
+    av::av_encode_video(png_files, filename, framerate = framerate, verbose = FALSE, audio = demo_audio)
     expect_true(file.exists(filename))
     info <- av_media_info(filename)
 
@@ -155,12 +155,12 @@ test_that("WebM resamples 44.1 kHz audio for Opus", {
   skip_if(!any(webm$audio == "libopus" & !is.na(webm$video), na.rm = TRUE),
           "WebM encoding with libopus is unavailable")
 
-  expect_equal(av_media_info(wonderland)$audio$sample_rate, 44100)
+  expect_equal(av_media_info(demo_audio)$audio$sample_rate, 44100)
   output <- tempfile(fileext = ".webm")
   decoded_audio <- tempfile(fileext = ".wav")
   tryCatch({
     av_encode_video(png_files[1:20], output, framerate = 10,
-                    audio = wonderland, verbose = FALSE)
+                    audio = demo_audio, verbose = FALSE)
     expect_equal(av_media_info(output)$audio$sample_rate, 48000)
     av_audio_convert(output, decoded_audio, verbose = FALSE)
     expect_lt(abs(av_media_info(decoded_audio)$duration - 2), 0.15)
@@ -204,7 +204,7 @@ test_that("test error handling", {
   # Test missing stream
   expect_error(av_encode_video(png_files, audio = png_files[1]), "audio")
   expect_false(file.exists("video.mp4"))
-  expect_error(av_encode_video(wonderland), "video")
+  expect_error(av_encode_video(demo_audio), "video")
   expect_false(file.exists("video.mp4"))
 
   # Test time limit

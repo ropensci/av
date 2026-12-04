@@ -1,5 +1,6 @@
 0.9.6
   - Fix two bugs bugs in read_audio_fft (#64, #63)
+  - Replace the bundled demo MP3 with a synthesized sample under the MIT license (#54)
 
 0.9.5
   - Fix build for ffmpeg 8.0
