@@ -1,6 +1,7 @@
 0.9.6
   - Release skipped packets when converting audio from a video (#43)
   - Fix two bugs bugs in read_audio_fft (#64, #63)
+  - Replace the bundled demo MP3 with a synthesized sample under the MIT license (#54)
 
 0.9.5
   - Fix build for ffmpeg 8.0

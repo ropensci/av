@@ -38,7 +38,7 @@ sudo yum install ffmpeg-devel
 
 ## Demo Video
 
-Generate a demo video with some random plots and free [demo music](https://freemusicarchive.org/music/Synapsis/Goan_Psynapsia/04_Wonderland/):
+Generate a demo video with random plots and [synthetic audio](inst/samples/README.md).
 
 ```r
 av::av_demo()
