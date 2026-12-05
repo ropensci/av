@@ -4,6 +4,11 @@
 #' get raw PCM audio samples, or [read_audio_fft] to stream-convert directly into
 #' frequency domain (spectrum) data using FFmpeg built-in FFT.
 #'
+#' [read_audio_bin] converts decoded samples to interleaved signed 32-bit PCM
+#' and returns them in an R integer vector. The `channels` and `sample_rate`
+#' attributes describe the returned data. R reserves `-2147483648` for
+#' `NA_integer_`, so that PCM sample value is returned as `-2147483647`.
+#'
 #' Currently [read_audio_fft] automatically converts input audio to mono channel such
 #' that we get a single matrix. Use the `plot()` method on data returned by [read_audio_fft]
 #' to show the spectrogram. The [av_spectrogram_video] generates a video that plays
