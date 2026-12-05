@@ -15,7 +15,8 @@ av_encode_video(
   vfilter = "null",
   codec = NULL,
   audio = NULL,
-  verbose = TRUE
+  verbose = TRUE,
+  pixel_format = NULL
 )
 
 av_video_convert(
@@ -58,6 +59,10 @@ default is \code{libx264} for most formats, which usually the best choice.}
 
 \item{verbose}{emit some output and a progress meter counting processed images. Must
 be \code{TRUE} or \code{FALSE} or an integer with a valid \link{av_log_level}.}
+
+\item{pixel_format}{an FFmpeg pixel format supported by the selected video
+codec. Default \code{NULL} uses the codec's preferred format. For example,
+\code{"yuva444p10le"} retains transparency with the \code{prores_ks} codec.}
 
 \item{video}{input video file with optionally also an audio track}
 

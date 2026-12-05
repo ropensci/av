@@ -57,8 +57,11 @@
 #' @param audio audio or video input file with sound for the output video
 #' @param verbose emit some output and a progress meter counting processed images. Must
 #' be `TRUE` or `FALSE` or an integer with a valid [av_log_level].
+#' @param pixel_format an FFmpeg pixel format supported by the selected video
+#' codec. Default `NULL` uses the codec's preferred format. For example,
+#' `"yuva444p10le"` retains transparency with the `prores_ks` codec.
 av_encode_video <- function(input, output = "output.mp4", framerate = 24, vfilter = "null",
-                            codec = NULL, audio = NULL, verbose = TRUE){
+                            codec = NULL, audio = NULL, verbose = TRUE, pixel_format = NULL){
   stopifnot(length(input) > 0)
   input <- normalizePath(input, mustWork = TRUE)
   stopifnot(length(output) == 1)
@@ -68,6 +71,9 @@ av_encode_video <- function(input, output = "output.mp4", framerate = 24, vfilte
   framerate <- as.numeric(framerate)
   vfilter <- as.character(vfilter)
   codec <- as.character(codec)
+  if(!is.null(pixel_format))
+    stopifnot(is.character(pixel_format), length(pixel_format) == 1L,
+              !is.na(pixel_format), nzchar(pixel_format))
   if(length(audio))
     audio <- normalizePath(audio, mustWork = TRUE)
   audio <- as.character(audio)
@@ -76,7 +82,7 @@ av_encode_video <- function(input, output = "output.mp4", framerate = 24, vfilte
   old_log_level <- av_log_level()
   on.exit(av_log_level(old_log_level), add = TRUE)
   av_log_level(verbose)
-  .Call(R_encode_video, input, output, framerate, vfilter, codec, audio)
+  .Call(R_encode_video, input, output, framerate, vfilter, codec, audio, pixel_format)
 }
 
 #' @rdname encoding
