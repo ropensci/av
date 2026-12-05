@@ -1,4 +1,5 @@
 0.9.6
+  - Release skipped packets when converting audio from a video (#43)
   - Fix two bugs bugs in read_audio_fft (#64, #63)
 
 0.9.5

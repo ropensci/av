@@ -458,16 +458,17 @@ static void sync_audio_stream(output_container * output, int64_t pts){
           while(1){
             ret = avcodec_receive_frame(input->decoder, frame);
             if(ret == AVERROR(EAGAIN)){
-              int ret = av_read_frame(input->demuxer, pkt);
-              if(ret == AVERROR_EOF || force_flush){
+              int ret = force_flush ? AVERROR_EOF : av_read_frame(input->demuxer, pkt);
+              if(ret == AVERROR_EOF){
                 bail_if(avcodec_send_packet(input->decoder, NULL), "avcodec_send_packet (flush)");
               } else {
                 bail_if(ret, "av_read_frame");
                 if(pkt->stream_index == input->stream->index){
                   av_packet_rescale_ts(pkt, input->stream->time_base, input->decoder->time_base);
-                  bail_if(avcodec_send_packet(input->decoder, pkt), "avcodec_send_packet (audio)");
-                  av_packet_unref(pkt);
+                  ret = avcodec_send_packet(input->decoder, pkt);
                 }
+                av_packet_unref(pkt);
+                bail_if(ret, "avcodec_send_packet (audio)");
               }
             } else if(ret == AVERROR_EOF || force_flush){
               bail_if(av_buffersrc_add_frame(output->audio_filter->input, NULL), "flushing filter");
