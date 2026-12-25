@@ -53,3 +53,13 @@ test_that("Write binary audio", {
   unlink(output)
   expect_equal(info, info2, tolerance = 0.0001)
 })
+
+test_that("Write binary audio keeps the sample rate", {
+  bin <- read_audio_bin(wonderland, channels = 1, sample_rate = 8000, end_time = 2)
+  output <- tempfile(fileext = '.wav')
+  on.exit(unlink(output))
+  write_audio_bin(bin, pcm_channels = 1, output = output, verbose = FALSE)
+  info <- av_media_info(output)
+  expect_equal(info$audio$sample_rate, 8000)
+  expect_equal(info$duration, length(bin) / 8000)
+})

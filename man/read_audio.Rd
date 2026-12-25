@@ -47,7 +47,9 @@ rate from the input file.}
 
 \item{channels}{number of output channels, set to 1 to convert to mono sound}
 
-\item{pcm_data}{integer vector as returned by \link{read_audio_bin}}
+\item{pcm_data}{integer vector as returned by \link{read_audio_bin}. Its
+\code{sample_rate} attribute is used as the sample rate of the data; without this
+attribute the FFmpeg default of 44100 Hz is assumed.}
 
 \item{pcm_channels}{number of channels in the data. Use the same value as you
 entered in \link{read_audio_bin}.}

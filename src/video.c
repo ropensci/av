@@ -172,13 +172,21 @@ static input_container *open_audio_input(SEXP audio){
   const char *filename = CHAR(STRING_ELT(audio, 0));
   const char *fmt = NULL;
   int channels = 0;
+  int sample_rate = 0;
   if(Rf_inherits(audio, "pcm")){
     fmt = CHAR(Rf_asChar(Rf_getAttrib(audio, Rf_install("fmt"))));
     channels = Rf_asInteger(Rf_getAttrib(audio, Rf_install("channels")));
+    SEXP rate = Rf_getAttrib(audio, Rf_install("sample_rate"));
+    if(Rf_length(rate))
+      sample_rate = Rf_asInteger(rate);
   }
   AVFormatContext *demuxer = NULL;
   const AVInputFormat *pcm_format = fmt ? av_find_input_format(fmt) : NULL;
-  bail_if(avformat_open_input(&demuxer, filename, pcm_format, NULL), "avformat_open_input");
+  AVDictionary *options = NULL;
+  if(sample_rate > 0)
+    av_dict_set_int(&options, "sample_rate", sample_rate, 0); //raw PCM has no header
+  bail_if(avformat_open_input(&demuxer, filename, pcm_format, &options), "avformat_open_input");
+  av_dict_free(&options);
   bail_if(avformat_find_stream_info(demuxer, NULL), "avformat_find_stream_info");
 
   /* Try all input streams */
