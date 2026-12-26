@@ -270,6 +270,7 @@ static SEXP run_fft(spectrum_container *output, int ascale){
   double winscale = calc_window_scale(output->winsize, output->winvec);
   int eof = 0;
   int64_t elapsed = 0;
+  int64_t endtime = 0; //end of the last decoded frame
   while(!eof){
 
     /* Step 1: fill the FIFO with audio samples */
@@ -297,6 +298,9 @@ static SEXP run_fft(spectrum_container *output, int ascale){
         break;
       } else {
         bail_if(ret, "avcodec_receive_frame");
+        if(frame->best_effort_timestamp != AV_NOPTS_VALUE)
+          endtime = av_rescale_q(frame->best_effort_timestamp, input->stream->time_base, AV_TIME_BASE_Q) +
+            av_rescale(frame->nb_samples, AV_TIME_BASE, frame->sample_rate);
         int out_samples = swr_convert (output->swr, &output->buf, max_frame_size, (const uint8_t**) frame->extended_data, frame->nb_samples);
         bail_if(out_samples, "swr_convert");
         av_frame_unref(frame);
@@ -343,13 +347,16 @@ static SEXP run_fft(spectrum_container *output, int ascale){
       iter++;
     }
   }
+  /* Timestamps of some formats, such as mp3, do not start at zero */
+  if(input->stream->start_time != AV_NOPTS_VALUE)
+    endtime -= av_rescale_q(input->stream->start_time, input->stream->time_base, AV_TIME_BASE_Q);
   SEXP dims = PROTECT(Rf_allocVector(INTSXP, 2));
   INTEGER(dims)[0] = output_range;
   INTEGER(dims)[1] = iter;
   SEXP out = PROTECT(Rf_allocVector(REALSXP, iter * output_range));
   memcpy(REAL(out), output->dst_dbl, iter * output_range * sizeof(*output->dst_dbl));
   Rf_setAttrib(out, R_DimSymbol, dims);
-  Rf_setAttrib(out, PROTECT(Rf_install("endtime")), Rf_ScalarReal((double) elapsed / AV_TIME_BASE));
+  Rf_setAttrib(out, PROTECT(Rf_install("endtime")), Rf_ScalarReal((double) endtime / AV_TIME_BASE));
   UNPROTECT(3);
   return out;
 }
