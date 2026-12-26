@@ -1,4 +1,5 @@
 0.9.6
+  - read_audio_fft() no longer leaves the last audio packet out of the 'duration' and 'time' attributes
   - write_audio_bin() now uses the sample rate of the data instead of assuming 44100 Hz
   - Release skipped packets when converting audio from a video (#43)
   - Fix two bugs bugs in read_audio_fft (#64, #63)

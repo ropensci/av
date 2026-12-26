@@ -16,6 +16,16 @@ test_that("Audio FFT", {
   }
 })
 
+test_that("FFT duration includes the last packet", {
+  filename <- tempfile(fileext = '.wav')
+  on.exit(unlink(filename))
+  # FFmpeg reads an 8kHz wav file in packets of up to 0.256 sec
+  av_audio_convert(wonderland, filename, sample_rate = 8000, total_time = 3, verbose = FALSE)
+  bin <- read_audio_bin(filename)
+  fft <- read_audio_fft(filename)
+  expect_equal(attr(fft, 'duration'), length(bin) / attr(bin, 'channels') / 8000)
+})
+
 test_that("FFT time cutting",{
   fft_orig <- read_audio_fft(wonderland)
   fft0 <- read_audio_fft(wonderland, start_time = 0, end_time = 10)
