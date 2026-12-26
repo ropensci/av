@@ -1,3 +1,6 @@
+0.9.7
+  - The 'frequency' attribute of read_audio_fft() now matches the FFT bins
+
 0.9.6
   - read_audio_fft() no longer leaves the last audio packet out of the 'duration' and 'time' attributes
   - write_audio_bin() now uses the sample rate of the data instead of assuming 44100 Hz

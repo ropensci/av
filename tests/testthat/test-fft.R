@@ -73,3 +73,8 @@ test_that("Write binary audio keeps the sample rate", {
   expect_equal(info$audio$sample_rate, 8000)
   expect_equal(info$duration, length(bin) / 8000)
 })
+
+test_that("FFT frequencies are the centers of the FFT bins", {
+  data <- read_audio_fft(wonderland, window = hanning(512), sample_rate = 8000, end_time = 1)
+  expect_equal(attr(data, 'frequency'), (0:255) * 8000 / 512)
+})
