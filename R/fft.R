@@ -65,7 +65,8 @@ read_audio_fft <- function(audio, window = hanning(1024), overlap = 0.75,
   attr(out, 'endtime') = NULL
   attr(out, 'duration') = end_time - start_time;
   attr(out, 'time') <- seq(start_time, end_time, length.out = ncol(out))
-  attr(out, 'frequency') <-  seq(0, sample_rate * 0.5, length.out = nrow(out))
+  # one row per FFT bin below the Nyquist frequency, which has no row itself
+  attr(out, 'frequency') <- seq(0, by = sample_rate / (2 * nrow(out)), length.out = nrow(out))
   attr(out, 'input') <- as.list(info$audio)
   structure(out, class = 'av_fft')
 }
