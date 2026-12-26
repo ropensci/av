@@ -86,7 +86,9 @@ read_audio_bin <- function(audio, channels = NULL, sample_rate = NULL, start_tim
 
 #' @export
 #' @rdname read_audio
-#' @param pcm_data integer vector as returned by [read_audio_bin]
+#' @param pcm_data integer vector as returned by [read_audio_bin]. Its
+#' `sample_rate` attribute is used as the sample rate of the data; without this
+#' attribute the FFmpeg default of 44100 Hz is assumed.
 #' @param pcm_channels number of channels in the data. Use the same value as you
 #' entered in [read_audio_bin].
 #' @param pcm_format this is always `s32le` (signed 32-bit integer) for now
@@ -96,7 +98,8 @@ write_audio_bin <- function(pcm_data, pcm_channels = 1L, pcm_format = 's32le',
                             output = "output.mp3", ...){
   if(!is.integer(pcm_data))
     stop("Argument 'pcm_data' is supposed to be a integer vector obtained from read_audio_bin()")
-  tmp <- structure(tempfile(), class = 'pcm', fmt = pcm_format, channels = pcm_channels)
+  tmp <- structure(tempfile(), class = 'pcm', fmt = pcm_format, channels = pcm_channels,
+                   sample_rate = attr(pcm_data, "sample_rate"))
   on.exit(unlink(tmp))
   writeBin(c(pcm_data), tmp)
   av_audio_convert(tmp, output = output, ...)
